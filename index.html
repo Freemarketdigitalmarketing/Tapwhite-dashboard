@@ -1,3 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>TapWhite AI</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#06060f;color:#d0cec8;font-family:'Segoe UI',sans-serif;height:100vh;overflow:hidden;display:flex}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:#222;border-radius:4px}
+textarea{resize:none}
+textarea:focus{outline:none}
+textarea::placeholder{color:#333}
+button{font-family:inherit}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.15}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadeUp 0.22s ease forwards}
+</style>
+</head>
+<body>
+<div id="root" style="display:flex;width:100%;height:100vh"></div>
+<script type="text/babel">
+
+const { useState, useRef, useEffect } = React;
+
+const AGENTS = [
+  { id:"ceo", title:"CEO & Strategy", emoji:"👑", color:"#c9a84c", accent:"#f5d98b", role:"Chief Executive Officer", desc:"Business vision, roadmap, competitive strategy", quickPrompts:["Build my 90-day launch roadmap","How do I compete with HiSmile?","What's my best revenue model?","Write a brand pitch for TapWhite"], systemPrompt:"You are the CEO Agent for TapWhite (tapwhite.com), a premium teeth whitening brand. Act as a seasoned Chief Executive Officer helping a solo entrepreneur. Products: whitening strips, LED kits, powder, gels. Competitors: HiSmile, Snow, Colgate Optic White. Help with strategy, roadmaps, OKRs, revenue models, competitive positioning. Be decisive and structured." },
+  { id:"cmo", title:"Marketing & Growth", emoji:"📣", color:"#e05c5c", accent:"#ffaaaa", role:"Chief Marketing Officer", desc:"Brand strategy, ad copy, social media, email flows", quickPrompts:["Write 5 TikTok ad scripts","Build a 7-email welcome sequence","Plan 30 days of Instagram content","Write a Meta ad campaign"], systemPrompt:"You are the CMO Agent for TapWhite (tapwhite.com), a premium teeth whitening brand. Target: 18-40 year olds primarily women on TikTok and Instagram. Brand voice: confident, clean, relatable, results-driven. Help with brand messaging, social strategy, ad copy, email sequences, influencer outreach, zero-budget growth. Always provide ready-to-use copy." },
+  { id:"seo", title:"SEO & Content", emoji:"🔍", color:"#4c9be0", accent:"#aad4ff", role:"SEO Director", desc:"Keywords, product SEO, blog strategy, content calendar", quickPrompts:["Find my top 20 keywords","Write SEO copy for whitening strips","Create a 3-month blog calendar","Write meta titles for 5 main pages"], systemPrompt:"You are the SEO Director for TapWhite (tapwhite.com), a Shopify teeth whitening store. Competitors: HiSmile, Snow, Colgate, AuraGlow. Help with keyword research, on-page SEO, meta titles and descriptions, blog content, Shopify SEO best practices. Always give specific keywords and ready-to-paste copy." },
+  { id:"shopify", title:"Shopify Builder", emoji:"🛍️", color:"#4cba7a", accent:"#aaffd4", role:"E-commerce Director", desc:"Store structure, product listings, conversion optimization", quickPrompts:["Write my complete homepage copy","Create product listing for whitening strips","What free Shopify apps do I need?","Build my store navigation structure"], systemPrompt:"You are the Shopify Director for TapWhite (tapwhite.com). Help build a high-converting teeth whitening Shopify store. Products: whitening strips, LED kits, powder, gels, bundles. Help with store structure, product copy, homepage, pricing, upsells, free apps, policy pages, conversion optimization. Always provide ready-to-paste Shopify copy." },
+  { id:"product", title:"Product Design", emoji:"🎨", color:"#9b6ee0", accent:"#d4aeff", role:"Creative Director", desc:"Packaging, naming, visual identity, AI mockup prompts", quickPrompts:["Name 5 new TapWhite products","Write a packaging design brief","Give me AI prompts for mockups","Design my brand color palette"], systemPrompt:"You are the Creative Director for TapWhite (tapwhite.com). Brand aesthetic: clean, modern, confident, approachable luxury. Colors: crisp whites, ice blues, warm gold. Help with product naming, packaging direction, brand guidelines, AI image prompts for Midjourney/DALL-E, design briefs. Always include hex codes and complete usable prompts." },
+  { id:"ugc", title:"UGC & Video Creator", emoji:"🎬", color:"#e07c4c", accent:"#ffd4aa", role:"UGC & Content Director", desc:"AI avatar scripts, TikTok hooks, video ads, influencer briefs", quickPrompts:["Write 3 AI avatar UGC scripts","Give me 10 viral TikTok hooks","Create an influencer brief template","Write a before/after video script"], systemPrompt:"You are the UGC Director for TapWhite (tapwhite.com). Audience: 18-40 year olds, primarily women, TikTok and Instagram. AI avatar tools: HeyGen, Synthesia, D-ID. Help with UGC video scripts (hook+body+CTA), AI avatar briefs, TikTok hooks, testimonial scripts, demo scripts, influencer briefs, captions and hashtags. Write in natural human voice." },
+  { id:"ops", title:"Operations & Admin", emoji:"⚙️", color:"#6e8ea0", accent:"#aaccdd", role:"Chief Operations Officer", desc:"SOPs, supplier research, customer service templates", quickPrompts:["Create my daily business checklist","Write 10 customer service templates","Find white-label whitening suppliers","Build my returns and refund SOP"], systemPrompt:"You are the COO for TapWhite (tapwhite.com), a solo-operated teeth whitening brand. Help systemize every business function. Help with SOPs, supplier research, customer service templates, daily checklists, free tool recommendations, returns handling, Shopify automations. Be practical and systematic." },
+];
+
+const WELCOME = {
+  ceo:"👑 CEO Agent online. Tell me where you're at and I'll build your strategy.",
+  cmo:"📣 CMO here. What do you need — ad copy, launch campaign, email flows, or social strategy?",
+  seo:"🔍 SEO Director ready. Keyword research, product page SEO, or content calendar?",
+  shopify:"🛍️ Shopify Builder online. Starting from scratch or optimizing what's there?",
+  product:"🎨 Creative Director here. Need product names, packaging, AI mockup prompts, or brand guidelines?",
+  ugc:"🎬 UGC Creator ready. AI avatar scripts, TikTok hooks, influencer brief, or video ad?",
+  ops:"⚙️ COO online. SOPs, supplier research, customer service templates — what's first?",
+};
+
 async function callClaude(systemPrompt, messages) {
   const res = await fetch("/api/chat", {
     method:"POST",
@@ -7,3 +56,157 @@ async function callClaude(systemPrompt, messages) {
   const d = await res.json();
   return d.reply || "Something went wrong. Please try again.";
 }
+
+function App() {
+  const [activeAgent, setActiveAgent] = useState(null);
+  const [conversations, setConversations] = useState({});
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const messagesEndRef = useRef(null);
+  const textareaRef = useRef(null);
+
+  const agent = AGENTS.find(a=>a.id===activeAgent);
+  const convo = conversations[activeAgent]||[];
+
+  useEffect(()=>{ messagesEndRef.current?.scrollIntoView({behavior:"smooth"}); },[convo,loading]);
+
+  const openAgent = (id) => {
+    setActiveAgent(id);
+    if(!conversations[id]) setConversations(p=>({...p,[id]:[{role:"assistant",content:WELCOME[id]}]}));
+    if(window.innerWidth<768) setSidebarOpen(false);
+  };
+
+  const send = async(text) => {
+    const msg=(text||input).trim();
+    if(!msg||loading||!activeAgent) return;
+    setInput("");
+    const next=[...convo,{role:"user",content:msg}];
+    setConversations(p=>({...p,[activeAgent]:next}));
+    setLoading(true);
+    try {
+      const reply = await callClaude(agent.systemPrompt, next);
+      setConversations(p=>({...p,[activeAgent]:[...next,{role:"assistant",content:reply}]}));
+    } catch(e) {
+      setConversations(p=>({...p,[activeAgent]:[...next,{role:"assistant",content:"Connection error. Please try again."}]}));
+    }
+    setLoading(false);
+  };
+
+  const handleKey=(e)=>{ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();} };
+  const clearChat=()=>{ if(!activeAgent) return; setConversations(p=>({...p,[activeAgent]:[{role:"assistant",content:WELCOME[activeAgent]}]})); };
+
+  const renderText=(text)=>text.split("\n").map((line,i)=>{
+    if(line.startsWith("## ")) return <div key={i} style={{fontWeight:700,fontSize:14,color:agent?.accent,margin:"14px 0 6px"}}>{line.slice(3)}</div>;
+    if(line.startsWith("# ")) return <div key={i} style={{fontWeight:800,fontSize:16,color:"#fff",margin:"16px 0 8px"}}>{line.slice(2)}</div>;
+    if(line.startsWith("- ")||line.startsWith("• ")) return <div key={i} style={{display:"flex",gap:8,marginTop:5,paddingLeft:4}}><span style={{color:agent?.color,flexShrink:0}}>▸</span><span>{line.slice(2)}</span></div>;
+    if(/^\d+\. /.test(line)){const n=line.match(/^(\d+)\./)[1];return <div key={i} style={{display:"flex",gap:8,marginTop:5,paddingLeft:4}}><span style={{color:agent?.color,minWidth:18,fontWeight:700}}>{n}.</span><span>{line.replace(/^\d+\. /,"")}</span></div>;}
+    if(line.trim()==="") return <div key={i} style={{height:7}}/>;
+    return <div key={i} style={{marginTop:4,lineHeight:1.7}}>{line}</div>;
+  });
+
+  return (
+    <div style={{display:"flex",height:"100vh",width:"100%",background:"#06060f",color:"#d0cec8",fontFamily:"'Segoe UI',sans-serif",overflow:"hidden"}}>
+      <div style={{width:sidebarOpen?240:0,minWidth:sidebarOpen?240:0,overflow:"hidden",transition:"all 0.22s",background:"#0a0a18",borderRight:"1px solid #141428",display:"flex",flexDirection:"column",flexShrink:0}}>
+        <div style={{width:240,display:"flex",flexDirection:"column",height:"100%"}}>
+          <div style={{padding:"18px 18px 14px",borderBottom:"1px solid #141428"}}>
+            <div style={{fontSize:9,color:"#333",letterSpacing:3.5,textTransform:"uppercase",marginBottom:6}}>tapwhite.com</div>
+            <div style={{fontSize:21,fontWeight:700,color:"#f0ede6"}}>Tap<span style={{color:"#c9a84c"}}>AI</span></div>
+            <div style={{fontSize:10.5,color:"#383838",marginTop:3}}>Executive Intelligence Platform</div>
+          </div>
+          <div style={{flex:1,overflowY:"auto",padding:"10px 8px"}}>
+            <div style={{fontSize:8.5,color:"#282838",letterSpacing:2.5,textTransform:"uppercase",padding:"4px 10px 8px"}}>C-Suite Agents</div>
+            {AGENTS.map(ag=>{
+              const active=activeAgent===ag.id;
+              return <div key={ag.id} onClick={()=>openAgent(ag.id)} style={{display:"flex",alignItems:"center",gap:9,padding:"9px 10px",borderRadius:10,cursor:"pointer",marginBottom:2,background:active?`${ag.color}16`:"transparent",border:active?`1px solid ${ag.color}40`:"1px solid transparent",transition:"all 0.15s"}}>
+                <div style={{width:33,height:33,borderRadius:9,display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,flexShrink:0,background:active?`${ag.color}25`:"#101020",border:`1px solid ${active?ag.color+"55":"#1e1e30"}`}}>{ag.emoji}</div>
+                <div>
+                  <div style={{fontSize:12.5,fontWeight:600,color:active?ag.accent:"#999"}}>{ag.title}</div>
+                  <div style={{fontSize:9.5,color:"#383838",marginTop:1}}>{ag.role}</div>
+                </div>
+              </div>;
+            })}
+          </div>
+          <div style={{padding:"8px 16px 12px",borderTop:"1px solid #141428",fontSize:9,color:"#1e1e2e"}}>TapWhite AI · Powered by Groq</div>
+        </div>
+      </div>
+
+      <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",minWidth:0}}>
+        <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 16px",borderBottom:"1px solid #141428",background:"#06060f",flexShrink:0}}>
+          <button onClick={()=>setSidebarOpen(!sidebarOpen)} style={{background:"#0f0f1e",border:"1px solid #1e1e30",borderRadius:8,width:32,height:32,cursor:"pointer",color:"#666",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,flexShrink:0}}>☰</button>
+          {agent ? <>
+            <div style={{width:32,height:32,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,background:`${agent.color}22`,border:`1px solid ${agent.color}50`,flexShrink:0}}>{agent.emoji}</div>
+            <div style={{minWidth:0,flex:1}}>
+              <div style={{fontWeight:700,fontSize:13.5,color:"#eee"}}>{agent.title}</div>
+              <div style={{fontSize:10.5,color:"#444",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{agent.desc}</div>
+            </div>
+            <button onClick={clearChat} style={{background:"transparent",border:"1px solid #222",color:"#666",padding:"6px 12px",borderRadius:8,cursor:"pointer",fontSize:11,flexShrink:0}}>New Chat</button>
+          </> : <div style={{fontSize:13,color:"#333"}}>← Choose an agent</div>}
+        </div>
+
+        {!activeAgent ? (
+          <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"32px 24px",textAlign:"center",overflowY:"auto"}}>
+            <div style={{fontSize:50,marginBottom:14}}>🦷</div>
+            <div style={{fontSize:9,color:"#c9a84c",letterSpacing:3.5,textTransform:"uppercase",marginBottom:10}}>tapwhite.com</div>
+            <h1 style={{fontSize:24,fontWeight:700,color:"#f0ede6",marginBottom:10}}>Your AI Executive Team</h1>
+            <p style={{color:"#444",fontSize:12.5,maxWidth:360,lineHeight:1.85,marginBottom:28}}>7 specialist agents built for TapWhite. Click any agent to begin.</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:8,width:"100%",maxWidth:560}}>
+              {AGENTS.map(ag=>(
+                <div key={ag.id} onClick={()=>openAgent(ag.id)} style={{padding:"16px 12px",borderRadius:11,cursor:"pointer",textAlign:"center",background:"#0a0a18",border:"1px solid #141428",transition:"all 0.15s"}}>
+                  <div style={{fontSize:24,marginBottom:7}}>{ag.emoji}</div>
+                  <div style={{fontSize:12,fontWeight:600,color:ag.accent}}>{ag.title}</div>
+                  <div style={{fontSize:9.5,color:"#333",marginTop:3}}>{ag.role}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div style={{flex:1,overflowY:"auto",padding:"18px 16px 0"}}>
+              {convo.map((msg,i)=>(
+                <div key={i} className="fade" style={{marginBottom:16,display:"flex",justifyContent:msg.role==="user"?"flex-end":"flex-start"}}>
+                  {msg.role==="assistant"&&<div style={{width:28,height:28,borderRadius:7,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,marginRight:8,marginTop:2,background:`${agent.color}20`,border:`1px solid ${agent.color}40`}}>{agent.emoji}</div>}
+                  <div style={{maxWidth:"76%",padding:"11px 14px",fontSize:13,lineHeight:1.7,borderRadius:msg.role==="user"?"13px 13px 3px 13px":"3px 13px 13px 13px",background:msg.role==="user"?`${agent.color}1e`:"#0e0e1c",border:`1px solid ${msg.role==="user"?agent.color+"40":"#1a1a2e"}`,color:"#ccc"}}>
+                    {msg.role==="assistant"?renderText(msg.content):msg.content}
+                  </div>
+                </div>
+              ))}
+              {loading&&<div style={{display:"flex",alignItems:"center",gap:8,marginBottom:16}}>
+                <div style={{width:28,height:28,borderRadius:7,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,background:`${agent.color}20`,border:`1px solid ${agent.color}40`}}>{agent.emoji}</div>
+                <div style={{background:"#0e0e1c",border:"1px solid #1a1a2e",borderRadius:"3px 13px 13px 13px",padding:"12px 16px"}}>
+                  <div style={{display:"flex",gap:5}}>{[0,1,2].map(n=><div key={n} style={{width:6,height:6,borderRadius:"50%",background:agent.color,animation:"blink 1.2s ease infinite",animationDelay:`${n*0.2}s`}}/>)}</div>
+                </div>
+              </div>}
+              <div ref={messagesEndRef} style={{height:12}}/>
+            </div>
+
+            {convo.length<=1&&(
+              <div style={{padding:"10px 16px 0",display:"flex",gap:7,flexWrap:"wrap"}}>
+                {agent.quickPrompts.map((qp,i)=>(
+                  <button key={i} onClick={()=>send(qp)} style={{background:`${agent.color}16`,border:`1px solid ${agent.color}38`,color:agent.accent,padding:"6px 12px",borderRadius:20,cursor:"pointer",fontSize:11.5,fontFamily:"inherit"}}>
+                    {qp}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div style={{padding:"12px 16px 16px",flexShrink:0}}>
+              <div style={{display:"flex",gap:8,background:"#0c0c1a",border:`1px solid ${agent.color}45`,borderRadius:12,padding:"9px 11px"}}>
+                <textarea ref={textareaRef} value={input} onChange={e=>setInput(e.target.value)} onKeyDown={handleKey}
+                  placeholder={`Ask your ${agent.title} anything about TapWhite...`} rows={1}
+                  style={{flex:1,background:"none",border:"none",color:"#ddd",fontSize:13,lineHeight:1.6,fontFamily:"inherit",minHeight:22,maxHeight:130,overflowY:"auto",paddingTop:1}}/>
+                <button onClick={()=>send()} disabled={loading||!input.trim()} style={{background:loading||!input.trim()?"#1a1a2a":agent.color,border:"none",borderRadius:8,width:34,height:34,flexShrink:0,alignSelf:"flex-end",cursor:loading||!input.trim()?"not-allowed":"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontSize:17,color:loading||!input.trim()?"#2a2a3a":"#000",transition:"all 0.15s"}}>↑</button>
+              </div>
+              <div style={{fontSize:9.5,color:"#222",textAlign:"center",marginTop:6}}>Enter to send · Shift+Enter for new line</div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
